@@ -16,14 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         ruby_version:
-          - 2.6
-          - 2.7
-          - 3.0
+          - 3.2
+          - "4.0"
         jekyll_version:
           - "~> 4.2"
-        include:
-          - ruby_version: 2.6
-            jekyll_version: "~> 3.9"
     env:
       JEKYLL_VERSION: ${{ matrix.jekyll_version }}
     steps:
@@ -45,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby_version:
-          - 2.6
+          - 3.2
     steps:
       - uses: actions/checkout@v2
         with:
@@ -65,7 +61,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby_version:
-          - 2.6
+          - 3.2
     steps:
       - uses: actions/checkout@v2
         with:

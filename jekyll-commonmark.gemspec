@@ -11,16 +11,16 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://github.com/jekyll/jekyll-commonmark"
   spec.licenses      = ["MIT"]
 
-  spec.files         = `git ls-files lib -z`.split("\x0").concat(%w(LICENSE Readme.md History.markdown))
+  spec.files         = `git ls-files lib -z`.split("\x0").push("LICENSE", "Readme.md", "History.markdown")
   spec.require_paths = ["lib"]
 
-  spec.required_ruby_version = ">= 2.6.0"
+  spec.required_ruby_version = ">= 3.2", "< 5.0"
 
-  spec.add_runtime_dependency "commonmarker", "~> 0.23.4"
+  spec.add_runtime_dependency "commonmarker", "~> 2.0"
 
   spec.add_development_dependency "bundler"
   spec.add_development_dependency "jekyll", ">= 3.7", "< 5.0"
-  spec.add_development_dependency "rake", "~> 12.0"
+  spec.add_development_dependency "rake", "~> 13.0"
   spec.add_development_dependency "rspec", "~> 3.0"
-  spec.add_development_dependency "rubocop-jekyll", "~> 0.12.0"
+  spec.add_development_dependency "rubocop-jekyll", "~> 0.14.0"
 end

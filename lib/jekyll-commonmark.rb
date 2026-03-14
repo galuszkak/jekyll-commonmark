@@ -1,64 +1,74 @@
-# frozen-string-literal: true
+# frozen_string_literal: true
 
 module Jekyll
   module Converters
     class Markdown
       class CommonMark
-        autoload :HtmlRenderer, "jekyll-commonmark/html_renderer"
-
         def initialize(config)
           Jekyll::External.require_with_graceful_fail "commonmarker"
-
-          parse_keys  = CommonMarker::Config::OPTS[:parse].keys
-          render_keys = CommonMarker::Config::OPTS[:render].keys
-
-          options = setup_options(config, parse_keys, render_keys)
-          options_set = Set.new(options)
-
-          @extensions = setup_extensions(config)
-
-          @parse_options  = (options_set & parse_keys).to_a
-          @render_options = (options_set & render_keys).to_a
-
-          @parse_options  = :DEFAULT if @parse_options.empty?
-          @render_options = :DEFAULT if @render_options.empty?
+          @commonmark_opts = setup_options(config)
         end
 
         def convert(content)
-          HtmlRenderer.new(
-            :options    => @render_options,
-            :extensions => @extensions
-          ).render(
-            CommonMarker.render_doc(content, @parse_options, @extensions)
-          )
+          kwargs = { :options => @commonmark_opts[:options] }
+          kwargs[:plugins] = @commonmark_opts[:plugins] if @commonmark_opts.key?(:plugins)
+          Commonmarker.to_html(content, **kwargs)
+        rescue ArgumentError, TypeError, NoMethodError => e
+          Jekyll.logger.error "CommonMark:", "Failed to convert markdown: #{e.message}"
+          Jekyll.logger.error "CommonMark:", "Check your 'commonmark' configuration in _config.yml"
+          raise e
         end
 
         private
 
-        def validate(list, bucket, type)
-          list.reject do |item|
-            next if bucket.include?(item)
+        def setup_options(config)
+          cm_config = config["commonmark"]
+          return { :options => {} } unless cm_config.is_a?(Hash)
 
-            Jekyll.logger.warn "CommonMark:", "#{item} is not a valid #{type}"
-            Jekyll.logger.info "Valid #{type}s:", bucket.join(", ")
-            true
+          result = { :options => symbolize_keys_recursive(cm_config["options"] || {}) }
+          if cm_config.key?("plugins")
+            result[:plugins] =
+              symbolize_keys_recursive(cm_config["plugins"])
+          end
+
+          validate_options(result[:options])
+          result
+        rescue NoMethodError
+          { :options => {} }
+        end
+
+        def validate_options(options)
+          return unless options.is_a?(Hash)
+
+          valid_sections = Commonmarker::Config::OPTIONS
+          options.each do |section, section_opts|
+            unless valid_sections.key?(section)
+              Jekyll.logger.warn "CommonMark:", "'#{section}' is not a valid option section"
+              Jekyll.logger.info "Valid sections:", valid_sections.keys.join(", ")
+              next
+            end
+
+            next unless section_opts.is_a?(Hash)
+
+            valid_keys = valid_sections[section]
+            section_opts.each_key do |key|
+              unless valid_keys.key?(key)
+                Jekyll.logger.warn "CommonMark:", "'#{key}' is not a valid option for '#{section}'"
+                Jekyll.logger.info "Valid #{section} options:", valid_keys.keys.join(", ")
+              end
+            end
           end
         end
 
-        def setup_options(config, parse_keys, render_keys)
-          options    = config["commonmark"]["options"].collect { |e| e.upcase.to_sym }
-          valid_opts = Set.new(parse_keys + render_keys).to_a
-          validate(options, valid_opts, "option")
-        rescue NoMethodError
-          []
-        end
-
-        def setup_extensions(config)
-          extensions       = config["commonmark"]["extensions"].collect(&:to_sym)
-          valid_extensions = CommonMarker.extensions.collect(&:to_sym)
-          validate(extensions, valid_extensions, "extension")
-        rescue NoMethodError
-          []
+        def symbolize_keys_recursive(obj)
+          case obj
+          when Hash
+            obj.each_with_object({}) do |(key, value), result|
+              result[key.to_sym] = symbolize_keys_recursive(value)
+            end
+          else
+            obj
+          end
         end
       end
     end
